@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/member.dart';
+import 'member_qr_screen.dart';
 
 class MemberDetailsScreen extends StatelessWidget {
   final Member member;
@@ -126,7 +127,14 @@ class MemberDetailsScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () {},
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MemberQRScreen(member: member),
+                              ),
+                            );
+                          },
                           icon: const Icon(Icons.qr_code),
                           label: const Text('Show QR'),
                           style: ElevatedButton.styleFrom(

@@ -45,10 +45,11 @@ A modern Flutter UI for gym management with a dark fitness theme.
    - Action buttons for QR code and payment
 
 6. **QR Scanner Screen**
-   - Camera scanner UI placeholder
+   - Real camera-based QR code scanning
    - "Scan Member QR Code" text
-   - Simulated scan functionality
-   - Shows mock member info after scan
+   - Flashlight toggle for low light
+   - Shows member info after successful scan
+   - Matches scanned code with member IDs
 
 7. **Add Member Screen**
    - Form with fields:
@@ -107,13 +108,34 @@ flutter run
 - flutter SDK
 - cupertino_icons: ^1.0.8
 - intl: ^0.19.0
+- mobile_scanner: ^5.2.3
+
+## Camera Permissions
+
+The app requires camera access for QR code scanning:
+
+### Android
+Camera permissions are configured in `android/app/src/main/AndroidManifest.xml`:
+```xml
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-feature android:name="android.hardware.camera" />
+<uses-feature android:name="android.hardware.camera.autofocus" />
+```
+
+### iOS
+Camera usage description in `ios/Runner/Info.plist`:
+```xml
+<key>NSCameraUsageDescription</key>
+<string>This app needs camera access to scan member QR codes</string>
+```
 
 ## Notes
 
 - This is a UI-only implementation
 - No backend or API integration
 - Uses dummy data for demonstration
-- QR scanner simulates scanning (no actual camera integration)
+- QR scanner uses real camera with mobile_scanner package
+- Camera permission required for scanning
 - All buttons and forms are UI-only (no data persistence)
 
 ## Color Scheme

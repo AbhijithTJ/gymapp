@@ -1,0 +1,199 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+class FirestoreService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Collections
+  static const String usersCollection = 'users';
+  static const String membersCollection = 'members';
+  static const String loginLogsCollection = 'login_logs';
+
+  // ===== MEMBERS OPERATIONS =====
+  
+  // Add new member
+  Future<String> addMember(Map<String, dynamic> memberData) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection(membersCollection)
+          .add({
+            ...memberData,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+      return docRef.id;
+    } catch (e) {
+      throw 'Error adding member: $e';
+    }
+  }
+
+  // Get all members
+  Future<List<Map<String, dynamic>>> getAllMembers() async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .orderBy('createdAt', descending: true)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+    } catch (e) {
+      throw 'Error fetching members: $e';
+    }
+  }
+
+  // Get member by ID
+  Future<Map<String, dynamic>?> getMemberById(String memberId) async {
+    try {
+      DocumentSnapshot doc = await _firestore
+          .collection(membersCollection)
+          .doc(memberId)
+          .get();
+      
+      if (doc.exists) {
+        return {'id': doc.id, ...doc.data() as Map<String, dynamic>};
+      }
+      return null;
+    } catch (e) {
+      throw 'Error fetching member: $e';
+    }
+  }
+
+  // Update member
+  Future<void> updateMember(String memberId, Map<String, dynamic> data) async {
+    try {
+      await _firestore
+          .collection(membersCollection)
+          .doc(memberId)
+          .update({
+            ...data,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+    } catch (e) {
+      throw 'Error updating member: $e';
+    }
+  }
+
+  // Delete member
+  Future<void> deleteMember(String memberId) async {
+    try {
+      await _firestore
+          .collection(membersCollection)
+          .doc(memberId)
+          .delete();
+    } catch (e) {
+      throw 'Error deleting member: $e';
+    }
+  }
+
+  // Search members by name or email
+  Future<List<Map<String, dynamic>>> searchMembers(String query) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .where('name', isGreaterThanOrEqualTo: query)
+          .where('name', isLessThan: query + 'z')
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+    } catch (e) {
+      throw 'Error searching members: $e';
+    }
+  }
+
+  // ===== QR CODE OPERATIONS =====
+  
+  // Log QR scan
+  Future<void> logQRScan(String memberId, String scannedBy) async {
+    try {
+      await _firestore.collection('qr_scans').add({
+        'memberId': memberId,
+        'scannedBy': scannedBy,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw 'Error logging QR scan: $e';
+    }
+  }
+
+  // Get member by QR code
+  Future<Map<String, dynamic>?> getMemberByQRCode(String qrCode) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .where('qrCode', isEqualTo: qrCode)
+          .limit(1)
+          .get();
+      
+      if (snapshot.docs.isNotEmpty) {
+        var doc = snapshot.docs.first;
+        return {'id': doc.id, ...doc.data() as Map<String, dynamic>};
+      }
+      return null;
+    } catch (e) {
+      throw 'Error fetching member by QR: $e';
+    }
+  }
+
+  // ===== ATTENDANCE OPERATIONS =====
+  
+  // Log attendance
+  Future<void> logAttendance(String memberId, String checkInTime) async {
+    try {
+      await _firestore.collection('attendance').add({
+        'memberId': memberId,
+        'checkInTime': checkInTime,
+        'date': DateTime.now().toIso8601String().split('T')[0],
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw 'Error logging attendance: $e';
+    }
+  }
+
+  // Get attendance records
+  Future<List<Map<String, dynamic>>> getAttendanceRecords(String memberId) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('attendance')
+          .where('memberId', isEqualTo: memberId)
+          .orderBy('timestamp', descending: true)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+    } catch (e) {
+      throw 'Error fetching attendance: $e';
+    }
+  }
+
+  // ===== REAL-TIME LISTENERS =====
+  
+  // Stream of all members
+  Stream<List<Map<String, dynamic>>> getMembersStream() {
+    return _firestore
+        .collection(membersCollection)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+            .toList());
+  }
+
+  // Stream of single member
+  Stream<Map<String, dynamic>?> getMemberStream(String memberId) {
+    return _firestore
+        .collection(membersCollection)
+        .doc(memberId)
+        .snapshots()
+        .map((doc) {
+          if (doc.exists) {
+            return {'id': doc.id, ...doc.data() as Map<String, dynamic>};
+          }
+          return null;
+        });
+  }
+}

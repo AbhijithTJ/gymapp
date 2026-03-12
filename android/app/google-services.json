@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "807211050360",
+    "project_id": "arnold-gym-8c651",
+    "storage_bucket": "arnold-gym-8c651.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:807211050360:android:be8657cce4d5c041f5948d",
+        "android_client_info": {
+          "package_name": "com.example.arnold"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFTg7Wm3F-iJ2FmJyQVvKZdT8D8RcPV_Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -91,11 +91,22 @@ class _MemberListScreenState extends State<MemberListScreen> {
                   itemCount: filteredMembers.length,
                   itemBuilder: (context, index) {
                     final member = filteredMembers[index];
-                    final status = member['status'] ?? 'active';
                     final membershipType = member['membershipType'] ?? 'basic';
+                    
+                    // Check if membership is expired based on expiry date
+                    bool isExpired = false;
+                    final expiryDate = member['expiryDate'];
+                    if (expiryDate != null) {
+                      isExpired = DateTime.parse(expiryDate).isBefore(DateTime.now());
+                    }
+                    
+                    final status = isExpired ? 'Expired' : 'Active';
+                    final statusColor = isExpired ? Colors.red : Colors.green;
+                    final statusIcon = isExpired ? Icons.cancel : Icons.check_circle;
                     
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
+                      color: isExpired ? Colors.red.withValues(alpha: 0.1) : null,
                       child: ListTile(
                         onTap: () {
                           Navigator.push(
@@ -109,7 +120,7 @@ class _MemberListScreenState extends State<MemberListScreen> {
                           );
                         },
                         leading: CircleAvatar(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
+                          backgroundColor: isExpired ? Colors.red : Theme.of(context).colorScheme.primary,
                           child: const Icon(
                             Icons.person,
                             color: Colors.white,
@@ -117,7 +128,10 @@ class _MemberListScreenState extends State<MemberListScreen> {
                         ),
                         title: Text(
                           member['name'] ?? 'Unknown',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isExpired ? Colors.red : null,
+                          ),
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,22 +140,17 @@ class _MemberListScreenState extends State<MemberListScreen> {
                             Row(
                               children: [
                                 Icon(
-                                  status == 'active'
-                                      ? Icons.check_circle
-                                      : Icons.cancel,
+                                  statusIcon,
                                   size: 16,
-                                  color: status == 'active'
-                                      ? Colors.green
-                                      : Colors.red,
+                                  color: statusColor,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  status.toUpperCase(),
+                                  status,
                                   style: TextStyle(
-                                    color: status == 'active'
-                                        ? Colors.green
-                                        : Colors.red,
+                                    color: statusColor,
                                     fontSize: 12,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ],
@@ -152,11 +161,11 @@ class _MemberListScreenState extends State<MemberListScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
-                            color: _getMembershipColor(membershipType),
+                            color: isExpired ? Colors.red : _getMembershipColor(membershipType),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            membershipType.toUpperCase(),
+                            isExpired ? 'EXPIRED' : membershipType.toUpperCase(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,

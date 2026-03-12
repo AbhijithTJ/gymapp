@@ -281,15 +281,22 @@ class _MemberCard extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      color: isExpired ? Colors.red.withValues(alpha: 0.1) : null,
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: Theme.of(context).colorScheme.primary,
+          backgroundColor: isExpired ? Colors.red : Theme.of(context).colorScheme.primary,
           child: Text(
             name.isNotEmpty ? name[0].toUpperCase() : '?',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
-        title: Text(name),
+        title: Text(
+          name,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isExpired ? Colors.red : null,
+          ),
+        ),
         subtitle: Text(membershipType.toUpperCase()),
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../models/member.dart';
-import '../utils/dummy_data.dart';
+import '../services/firestore_service.dart';
 import 'member_details_screen.dart';
 
 class QRScannerScreen extends StatefulWidget {
@@ -15,9 +14,11 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   final MobileScannerController controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
+  final _firestoreService = FirestoreService();
   
   bool _showMemberInfo = false;
-  Member? _scannedMember;
+  Map<String, dynamic>? _scannedMember;
+  String? _scannedMemberId;
   bool _isProcessing = false;
 
   @override
@@ -26,7 +27,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     super.dispose();
   }
 
-  void _handleBarcode(BarcodeCapture capture) {
+  void _handleBarcode(BarcodeCapture capture) async {
     if (_isProcessing || _showMemberInfo) return;
 
     final List<Barcode> barcodes = capture.barcodes;
@@ -38,45 +39,33 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
     _isProcessing = true;
     controller.stop();
 
-    // Try to find member by ID from scanned code
-    final members = DummyData.getMembers();
-    Member? foundMember;
-
-    // Check if scanned code matches any member ID
-    for (var member in members) {
-      if (member.id == code) {
-        foundMember = member;
-        break;
+    try {
+      // Try to find member by QR code
+      final member = await _firestoreService.getMemberByQRCode(code);
+      
+      if (mounted) {
+        setState(() {
+          _showMemberInfo = true;
+          _scannedMember = member;
+          _scannedMemberId = member?['id'];
+          _isProcessing = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+        _resetScanner();
       }
     }
-
-    setState(() {
-      _showMemberInfo = true;
-      _scannedMember = foundMember ?? _createMockMember(code);
-      _isProcessing = false;
-    });
-  }
-
-  Member _createMockMember(String code) {
-    // Create a mock member if QR code doesn't match existing members
-    return Member(
-      id: code,
-      name: 'Scanned Member',
-      phone: '+1 234 567 8900',
-      email: 'member@gym.com',
-      joinDate: DateTime.now(),
-      membershipPlan: 'Standard',
-      feesAmount: 69.99,
-      feesPaid: true,
-      lastPaymentDate: DateTime.now(),
-      isActive: true,
-    );
   }
 
   void _resetScanner() {
     setState(() {
       _showMemberInfo = false;
       _scannedMember = null;
+      _scannedMemberId = null;
       _isProcessing = false;
     });
     controller.start();
@@ -171,6 +160,10 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   }
 
   Widget _buildMemberInfo() {
+    final name = _scannedMember?['name'] ?? 'Unknown';
+    final membershipType = _scannedMember?['membershipType'] ?? 'basic';
+    final status = _scannedMember?['status'] ?? 'active';
+
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -202,7 +195,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    _scannedMember!.name,
+                    name,
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
@@ -210,7 +203,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _scannedMember!.membershipPlan,
+                    membershipType.toUpperCase(),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                     ),
@@ -219,11 +212,11 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
-                      color: _scannedMember!.feesPaid ? Colors.green : Colors.orange,
+                      color: status == 'active' ? Colors.green : Colors.orange,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      _scannedMember!.feesPaid ? 'Fees Paid' : 'Fees Due',
+                      status == 'active' ? 'Active' : 'Inactive',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -243,7 +236,10 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => MemberDetailsScreen(member: _scannedMember!),
+                        builder: (context) => MemberDetailsScreen(
+                          memberId: _scannedMemberId,
+                          memberData: _scannedMember,
+                        ),
                       ),
                     );
                   },

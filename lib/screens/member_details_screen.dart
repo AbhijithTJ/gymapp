@@ -1,12 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../models/member.dart';
+import '../services/firestore_service.dart';
 import 'member_qr_screen.dart';
 
-class MemberDetailsScreen extends StatelessWidget {
-  final Member member;
+class MemberDetailsScreen extends StatefulWidget {
+  final String? memberId;
+  final Map<String, dynamic>? memberData;
 
-  const MemberDetailsScreen({super.key, required this.member});
+  const MemberDetailsScreen({
+    super.key,
+    this.memberId,
+    this.memberData,
+  });
+
+  @override
+  State<MemberDetailsScreen> createState() => _MemberDetailsScreenState();
+}
+
+class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
+  final _firestoreService = FirestoreService();
+  late final String _memberId;
+
+  @override
+  void initState() {
+    super.initState();
+    _memberId = widget.memberId ?? '';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,147 +41,159 @@ class MemberDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.secondary,
-                  ],
-                ),
-              ),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.white,
-                    child: Icon(
-                      Icons.person,
-                      size: 60,
-                      color: Theme.of(context).colorScheme.primary,
+      body: StreamBuilder<Map<String, dynamic>?>(
+        stream: _firestoreService.getMemberStream(_memberId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          final member = snapshot.data ?? widget.memberData;
+          if (member == null) {
+            return const Center(child: Text('Member not found'));
+          }
+
+          final name = member['name'] ?? 'Unknown';
+          final email = member['email'] ?? 'N/A';
+          final phone = member['phone'] ?? 'N/A';
+          final status = member['status'] ?? 'active';
+          final membershipType = member['membershipType'] ?? 'basic';
+          final joinDate = member['joinDate'] != null
+              ? DateTime.parse(member['joinDate'])
+              : DateTime.now();
+          final expiryDate = member['expiryDate'] != null
+              ? DateTime.parse(member['expiryDate'])
+              : DateTime.now();
+          final qrCode = member['qrCode'] ?? '';
+
+          return SingleChildScrollView(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Theme.of(context).colorScheme.primary,
+                        Theme.of(context).colorScheme.secondary,
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    member.name,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: member.isActive ? Colors.green : Colors.red,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      member.isActive ? 'Active Member' : 'Inactive',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _InfoCard(
-                    icon: Icons.phone,
-                    title: 'Phone Number',
-                    value: member.phone,
-                  ),
-                  const SizedBox(height: 12),
-                  _InfoCard(
-                    icon: Icons.email,
-                    title: 'Email',
-                    value: member.email,
-                  ),
-                  const SizedBox(height: 12),
-                  _InfoCard(
-                    icon: Icons.calendar_today,
-                    title: 'Join Date',
-                    value: dateFormat.format(member.joinDate),
-                  ),
-                  const SizedBox(height: 12),
-                  _InfoCard(
-                    icon: Icons.card_membership,
-                    title: 'Membership Plan',
-                    value: member.membershipPlan,
-                  ),
-                  const SizedBox(height: 12),
-                  _InfoCard(
-                    icon: Icons.attach_money,
-                    title: 'Fees Amount',
-                    value: '\$${member.feesAmount.toStringAsFixed(2)}',
-                  ),
-                  const SizedBox(height: 12),
-                  _InfoCard(
-                    icon: Icons.payment,
-                    title: 'Fees Status',
-                    value: member.feesPaid ? 'Paid' : 'Due',
-                    valueColor: member.feesPaid ? Colors.green : Colors.orange,
-                  ),
-                  if (member.lastPaymentDate != null) ...[
-                    const SizedBox(height: 12),
-                    _InfoCard(
-                      icon: Icons.history,
-                      title: 'Last Payment',
-                      value: dateFormat.format(member.lastPaymentDate!),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Row(
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => MemberQRScreen(member: member),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.qr_code),
-                          label: const Text('Show QR'),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.all(16),
-                          ),
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundColor: Colors.white,
+                        child: Icon(
+                          Icons.person,
+                          size: 60,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.payment),
-                          label: const Text('Pay Fees'),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.all(16),
-                            side: BorderSide(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
+                      const SizedBox(height: 16),
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: status == 'active' ? Colors.green : Colors.red,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          status == 'active'
+                              ? 'Active Member'
+                              : 'Inactive',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      _InfoCard(
+                        icon: Icons.phone,
+                        title: 'Phone Number',
+                        value: phone,
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        icon: Icons.location_on,
+                        title: 'Address',
+                        value: member['address'] ?? 'N/A',
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        icon: Icons.attach_money,
+                        title: 'Membership Amount',
+                        value: '₹${(member['amount'] ?? 0).toStringAsFixed(2)}',
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        icon: Icons.calendar_today,
+                        title: 'Join Date',
+                        value: dateFormat.format(joinDate),
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        icon: Icons.card_membership,
+                        title: 'Membership Plan',
+                        value: membershipType.toUpperCase(),
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoCard(
+                        icon: Icons.event,
+                        title: 'Expiry Date',
+                        value: dateFormat.format(expiryDate),
+                        valueColor: expiryDate.isBefore(DateTime.now())
+                            ? Colors.red
+                            : Colors.green,
+                      ),
+                      const SizedBox(height: 24),
+                      if (qrCode.isNotEmpty)
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MemberQRScreen(
+                                  qrCode: qrCode,
+                                  memberName: name,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.qr_code),
+                          label: const Text('Show QR Code'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.all(16),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

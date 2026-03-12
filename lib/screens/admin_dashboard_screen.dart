@@ -1,20 +1,55 @@
 import 'package:flutter/material.dart';
-import '../models/member.dart';
-import '../utils/dummy_data.dart';
+import '../services/firestore_service.dart';
+import '../services/auth_service.dart';
 import 'member_list_screen.dart';
 import 'add_member_screen.dart';
 import 'qr_scanner_screen.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final members = DummyData.getMembers();
-    final totalMembers = members.length;
-    final activeMembers = members.where((m) => m.isActive).length;
-    final feesDueMembers = members.where((m) => !m.feesPaid).length;
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
 
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  final _firestoreService = FirestoreService();
+  final _authService = AuthService();
+
+  void _showLogoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Logout'),
+          content: const Text('Are you sure you want to logout?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await _authService.logout();
+                if (mounted) {
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/',
+                    (route) => false,
+                  );
+                }
+              },
+              child: const Text('Logout', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Dashboard'),
@@ -28,90 +63,136 @@ class AdminDashboardScreen extends StatelessWidget {
               );
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () => _showLogoutDialog(context),
+          ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Overview',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.people,
-                    title: 'Total Members',
-                    value: totalMembers.toString(),
-                    color: Colors.blue,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.check_circle,
-                    title: 'Active',
-                    value: activeMembers.toString(),
-                    color: Colors.green,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.warning,
-                    title: 'Fees Due',
-                    value: feesDueMembers.toString(),
-                    color: Colors.orange,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _StatCard(
-                    icon: Icons.attach_money,
-                    title: 'Revenue',
-                    value: '\$${(totalMembers * 70).toStringAsFixed(0)}',
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _firestoreService.getMembersStream(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
+          }
+
+          final members = snapshot.data ?? [];
+          final totalMembers = members.length;
+          final activeMembers = members
+              .where((m) => (m['status'] ?? 'active') == 'active')
+              .length;
+          final expiredMembers = members.where((m) {
+            final expiryDate = m['expiryDate'];
+            if (expiryDate == null) return false;
+            return DateTime.parse(expiryDate).isBefore(DateTime.now());
+          }).length;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recent Members',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  'Overview',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                 ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MemberListScreen(),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.people,
+                        title: 'Total Members',
+                        value: totalMembers.toString(),
+                        color: Colors.blue,
                       ),
-                    );
-                  },
-                  child: const Text('View All'),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.check_circle,
+                        title: 'Active',
+                        value: activeMembers.toString(),
+                        color: Colors.green,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.warning,
+                        title: 'Expired',
+                        value: expiredMembers.toString(),
+                        color: Colors.orange,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _StatCard(
+                        icon: Icons.attach_money,
+                        title: 'Total Revenue',
+                        value: '₹${(totalMembers * 70).toStringAsFixed(0)}',
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Recent Members',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const MemberListScreen(),
+                          ),
+                        );
+                      },
+                      child: const Text('View All'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (members.isEmpty)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.people_outline,
+                            size: 64,
+                            color: Colors.grey.withValues(alpha: 0.5),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text('No members yet'),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  ...members.take(5).map((member) => _MemberCard(member: member)),
               ],
             ),
-            const SizedBox(height: 12),
-            ...members.take(5).map((member) => _MemberCard(member: member)),
-          ],
-        ),
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
@@ -173,32 +254,36 @@ class _StatCard extends StatelessWidget {
 }
 
 class _MemberCard extends StatelessWidget {
-  final Member member;
+  final Map<String, dynamic> member;
 
   const _MemberCard({required this.member});
 
   @override
   Widget build(BuildContext context) {
+    final name = member['name'] ?? 'Unknown';
+    final membershipType = member['membershipType'] ?? 'basic';
+    final status = member['status'] ?? 'active';
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: Theme.of(context).colorScheme.primary,
           child: Text(
-            member.name[0].toUpperCase(),
+            name.isNotEmpty ? name[0].toUpperCase() : '?',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
-        title: Text(member.name),
-        subtitle: Text(member.membershipPlan),
+        title: Text(name),
+        subtitle: Text(membershipType.toUpperCase()),
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: member.feesPaid ? Colors.green : Colors.orange,
+            color: status == 'active' ? Colors.green : Colors.orange,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            member.feesPaid ? 'Paid' : 'Due',
+            status == 'active' ? 'Active' : 'Inactive',
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

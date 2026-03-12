@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
-import '../models/member.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class MemberQRScreen extends StatelessWidget {
-  final Member member;
+  final String qrCode;
+  final String memberName;
 
-  const MemberQRScreen({super.key, required this.member});
+  const MemberQRScreen({
+    super.key,
+    required this.qrCode,
+    required this.memberName,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +31,18 @@ class MemberQRScreen extends StatelessWidget {
                       CircleAvatar(
                         radius: 40,
                         backgroundColor: Theme.of(context).colorScheme.primary,
-                        child: const Icon(Icons.person, size: 50, color: Colors.white),
+                        child: const Icon(
+                          Icons.person,
+                          size: 50,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        member.name,
+                        memberName,
                         style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        member.membershipPlan,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.7),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -50,25 +52,22 @@ class MemberQRScreen extends StatelessWidget {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.qr_code_2,
-                              size: 200,
-                              color: Colors.black,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Member ID: ${member.id}',
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
+                        child: QrImageView(
+                          data: qrCode,
+                          version: QrVersions.auto,
+                          size: 250,
+                          gapless: false,
                         ),
                       ),
                       const SizedBox(height: 16),
+                      Text(
+                        'QR Code: ${qrCode.substring(0, 8)}...',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         'Scan this QR code at the gym entrance',
                         textAlign: TextAlign.center,
@@ -79,16 +78,6 @@ class MemberQRScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Note: This is a placeholder QR display.\nFor production, use qr_flutter package to generate actual QR codes.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  fontStyle: FontStyle.italic,
                 ),
               ),
             ],

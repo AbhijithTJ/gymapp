@@ -86,20 +86,63 @@ class FirestoreService {
     }
   }
 
-  // Search members by name or email
-  Future<List<Map<String, dynamic>>> searchMembers(String query) async {
+  // Search members by email
+  Future<List<Map<String, dynamic>>> searchMembersByEmail(String email) async {
     try {
       QuerySnapshot snapshot = await _firestore
           .collection(membersCollection)
-          .where('name', isGreaterThanOrEqualTo: query)
-          .where('name', isLessThan: query + 'z')
+          .where('email', isEqualTo: email)
           .get();
       
       return snapshot.docs
           .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
     } catch (e) {
-      throw 'Error searching members: $e';
+      throw 'Error searching by email: $e';
+    }
+  }
+
+  // Search members by phone
+  Future<List<Map<String, dynamic>>> searchMembersByPhone(String phone) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .where('phone', isEqualTo: phone)
+          .get();
+      
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+    } catch (e) {
+      throw 'Error searching by phone: $e';
+    }
+  }
+
+  // Check if email already exists
+  Future<bool> emailExists(String email) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .where('email', isEqualTo: email)
+          .limit(1)
+          .get();
+      return snapshot.docs.isNotEmpty;
+    } catch (e) {
+      throw 'Error checking email: $e';
+    }
+  }
+
+  // Check if phone already exists
+  Future<bool> phoneExists(String phone) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .where('phone', isEqualTo: phone)
+          .limit(1)
+          .get();
+      return snapshot.docs.isNotEmpty;
+    } catch (e) {
+      throw 'Error checking phone: $e';
     }
   }
 

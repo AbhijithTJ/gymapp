@@ -1,9 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'session_service.dart';
 
 class AuthService {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final SessionService _sessionService = SessionService();
 
   // Login with email and password
   Future<User?> loginWithEmail(String email, String password) async {
@@ -12,6 +14,15 @@ class AuthService {
         email: email,
         password: password,
       );
+      
+      // Save session
+      if (userCredential.user != null) {
+        await _sessionService.saveUserSession(
+          uid: userCredential.user!.uid,
+          email: userCredential.user!.email ?? '',
+          displayName: userCredential.user!.displayName ?? email,
+        );
+      }
       
       // Log login activity to Firestore
       await _logLoginActivity(userCredential.user);
@@ -30,6 +41,15 @@ class AuthService {
         password: password,
       );
       
+      // Save session
+      if (userCredential.user != null) {
+        await _sessionService.saveUserSession(
+          uid: userCredential.user!.uid,
+          email: userCredential.user!.email ?? '',
+          displayName: displayName,
+        );
+      }
+      
       // Create user document in Firestore
       await _createUserDocument(userCredential.user, displayName);
       
@@ -43,6 +63,7 @@ class AuthService {
   Future<void> logout() async {
     try {
       await _firebaseAuth.signOut();
+      await _sessionService.clearUserSession();
     } catch (e) {
       throw 'Failed to logout: $e';
     }
@@ -56,6 +77,11 @@ class AuthService {
   // Check if user is logged in
   bool isUserLoggedIn() {
     return _firebaseAuth.currentUser != null;
+  }
+
+  // Check session
+  Future<bool> hasValidSession() async {
+    return await _sessionService.isUserLoggedIn();
   }
 
   // Reset password

@@ -46,6 +46,21 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       final member = await _firestoreService.getMemberByQRCode(code);
       
       if (mounted) {
+        // Check if membership is expired or expiring soon
+        if (member != null) {
+          final expiryDate = member['expiryDate'];
+          if (expiryDate != null) {
+            final expiry = DateTime.parse(expiryDate);
+            final daysUntilExpiry = expiry.difference(DateTime.now()).inDays;
+            
+            // Show alert if expired or expiring within 3 days
+            if (daysUntilExpiry <= 3) {
+              _showExpiryAlert(member, daysUntilExpiry);
+              return;
+            }
+          }
+        }
+        
         setState(() {
           _showMemberInfo = true;
           _scannedMember = member;
@@ -61,6 +76,202 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
         _resetScanner();
       }
     }
+  }
+
+  void _showExpiryAlert(Map<String, dynamic> member, int daysUntilExpiry) {
+    final name = member['name'] ?? 'Unknown';
+    final expiryDate = DateTime.parse(member['expiryDate']);
+    final isExpired = daysUntilExpiry < 0;
+    
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  isExpired ? Colors.red.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
+                  isExpired ? Colors.red.withValues(alpha: 0.05) : Colors.orange.withValues(alpha: 0.05),
+                ],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Alert icon
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isExpired ? Colors.red.withValues(alpha: 0.2) : Colors.orange.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isExpired ? Icons.error : Icons.warning,
+                      size: 48,
+                      color: isExpired ? Colors.red : Colors.orange,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Title
+                  Text(
+                    isExpired ? 'Membership Expired' : 'Membership Expiring Soon',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: isExpired ? Colors.red : Colors.orange,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  
+                  // Member name
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Details card
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).cardColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isExpired ? Colors.red.withValues(alpha: 0.3) : Colors.orange.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Expiry Date',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              DateFormat('MMM dd, yyyy').format(expiryDate),
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: isExpired ? Colors.red : Colors.orange,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              isExpired ? 'Expired' : 'Expires In',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 12,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isExpired ? Colors.red.withValues(alpha: 0.2) : Colors.orange.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                isExpired
+                                    ? '${(-daysUntilExpiry)} days ago'
+                                    : daysUntilExpiry == 0
+                                        ? 'Today'
+                                        : daysUntilExpiry == 1
+                                            ? 'Tomorrow'
+                                            : '$daysUntilExpiry days',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isExpired ? Colors.red : Colors.orange,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  
+                  // Action buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _resetScanner();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(
+                              color: isExpired ? Colors.red : Colors.orange,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          child: Text(
+                            'Scan Again',
+                            style: TextStyle(
+                              color: isExpired ? Colors.red : Colors.orange,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            setState(() {
+                              _showMemberInfo = true;
+                              _scannedMember = member;
+                              _scannedMemberId = member['id'];
+                              _isProcessing = false;
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isExpired ? Colors.red : Colors.orange,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                          child: const Text(
+                            'Continue',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _resetScanner() {

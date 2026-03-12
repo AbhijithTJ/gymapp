@@ -4,6 +4,8 @@ import '../services/auth_service.dart';
 import 'member_list_screen.dart';
 import 'add_member_screen.dart';
 import 'qr_scanner_screen.dart';
+import 'attendance_list_screen.dart';
+import 'fees_due_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -54,6 +56,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.receipt),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const FeesDueScreen()),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.event_note),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AttendanceListScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () {
@@ -112,20 +132,36 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _StatCard(
-                        icon: Icons.people,
-                        title: 'Total Members',
-                        value: totalMembers.toString(),
-                        color: Colors.blue,
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const MemberListScreen()),
+                          );
+                        },
+                        child: _StatCard(
+                          icon: Icons.people,
+                          title: 'Total Members',
+                          value: totalMembers.toString(),
+                          color: Colors.blue,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _StatCard(
-                        icon: Icons.check_circle,
-                        title: 'Active',
-                        value: activeMembers.toString(),
-                        color: activeMembers > 0 ? Colors.green : Colors.grey,
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const MemberListScreen()),
+                          );
+                        },
+                        child: _StatCard(
+                          icon: Icons.check_circle,
+                          title: 'Active',
+                          value: activeMembers.toString(),
+                          color: activeMembers > 0 ? Colors.green : Colors.grey,
+                        ),
                       ),
                     ),
                   ],
@@ -134,11 +170,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _StatCard(
-                        icon: Icons.warning,
-                        title: 'Expired',
-                        value: expiredMembers.toString(),
-                        color: Colors.orange,
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const FeesDueScreen()),
+                          );
+                        },
+                        child: _StatCard(
+                          icon: Icons.warning,
+                          title: 'Expired',
+                          value: expiredMembers.toString(),
+                          color: Colors.orange,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),

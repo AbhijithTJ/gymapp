@@ -239,4 +239,74 @@ class FirestoreService {
           return null;
         });
   }
+
+  // Get today's attendance records
+  Future<List<Map<String, dynamic>>> getTodayAttendance() async {
+    try {
+      final today = DateTime.now().toIso8601String().split('T')[0];
+      
+      QuerySnapshot snapshot = await _firestore
+          .collection('attendance')
+          .where('date', isEqualTo: today)
+          .get();
+      
+      final docs = snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+      
+      // Sort by timestamp in memory
+      docs.sort((a, b) {
+        final timestampA = a['timestamp'] as Timestamp?;
+        final timestampB = b['timestamp'] as Timestamp?;
+        if (timestampA == null || timestampB == null) return 0;
+        return timestampB.compareTo(timestampA);
+      });
+      
+      return docs;
+    } catch (e) {
+      throw 'Error fetching today\'s attendance: $e';
+    }
+  }
+
+  // Stream of today's attendance
+  Stream<List<Map<String, dynamic>>> getTodayAttendanceStream() {
+    final today = DateTime.now().toIso8601String().split('T')[0];
+    
+    return _firestore
+        .collection('attendance')
+        .where('date', isEqualTo: today)
+        .snapshots()
+        .map((snapshot) {
+          final docs = snapshot.docs
+              .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+              .toList();
+          
+          // Sort by timestamp in memory
+          docs.sort((a, b) {
+            final timestampA = a['timestamp'] as Timestamp?;
+            final timestampB = b['timestamp'] as Timestamp?;
+            if (timestampA == null || timestampB == null) return 0;
+            return timestampB.compareTo(timestampA);
+          });
+          
+          return docs;
+        });
+  }
+
+  // Get member name by ID
+  Future<String> getMemberName(String memberId) async {
+    try {
+      DocumentSnapshot doc = await _firestore
+          .collection(membersCollection)
+          .doc(memberId)
+          .get();
+      
+      if (doc.exists) {
+        return doc['name'] ?? 'Unknown';
+      }
+      return 'Unknown';
+    } catch (e) {
+      return 'Unknown';
+    }
+  }
 }

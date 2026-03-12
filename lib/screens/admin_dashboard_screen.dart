@@ -82,9 +82,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
           final members = snapshot.data ?? [];
           final totalMembers = members.length;
-          final activeMembers = members
-              .where((m) => (m['status'] ?? 'active') == 'active')
-              .length;
+          
+          // Count active members based on expiry date
+          final activeMembers = members.where((m) {
+            final expiryDate = m['expiryDate'];
+            if (expiryDate == null) return false;
+            return DateTime.parse(expiryDate).isAfter(DateTime.now());
+          }).length;
+          
+          // Count expired members
           final expiredMembers = members.where((m) {
             final expiryDate = m['expiryDate'];
             if (expiryDate == null) return false;
@@ -119,7 +125,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         icon: Icons.check_circle,
                         title: 'Active',
                         value: activeMembers.toString(),
-                        color: Colors.green,
+                        color: activeMembers > 0 ? Colors.green : Colors.grey,
                       ),
                     ),
                   ],
@@ -262,7 +268,16 @@ class _MemberCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = member['name'] ?? 'Unknown';
     final membershipType = member['membershipType'] ?? 'basic';
-    final status = member['status'] ?? 'active';
+    
+    // Check if membership is expired based on expiry date
+    bool isExpired = false;
+    final expiryDate = member['expiryDate'];
+    if (expiryDate != null) {
+      isExpired = DateTime.parse(expiryDate).isBefore(DateTime.now());
+    }
+    
+    final status = isExpired ? 'Expired' : 'Active';
+    final statusColor = isExpired ? Colors.red : Colors.green;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -279,11 +294,11 @@ class _MemberCard extends StatelessWidget {
         trailing: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: status == 'active' ? Colors.green : Colors.orange,
+            color: statusColor,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
-            status == 'active' ? 'Active' : 'Inactive',
+            status,
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.bold,

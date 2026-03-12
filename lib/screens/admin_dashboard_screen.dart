@@ -6,6 +6,7 @@ import 'add_member_screen.dart';
 import 'qr_scanner_screen.dart';
 import 'attendance_list_screen.dart';
 import 'fees_due_screen.dart';
+import 'login_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -35,9 +36,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Navigator.pop(context);
                 await _authService.logout();
                 if (mounted) {
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    '/',
+                  // Navigate to login screen and remove all previous routes
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (context) => const LoginScreen()),
                     (route) => false,
                   );
                 }

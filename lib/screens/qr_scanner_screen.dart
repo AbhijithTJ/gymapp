@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
 import 'member_details_screen.dart';
 
@@ -20,6 +21,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
   Map<String, dynamic>? _scannedMember;
   String? _scannedMemberId;
   bool _isProcessing = false;
+  bool _attendanceMarked = false;
 
   @override
   void dispose() {
@@ -67,8 +69,40 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       _scannedMember = null;
       _scannedMemberId = null;
       _isProcessing = false;
+      _attendanceMarked = false;
     });
     controller.start();
+  }
+
+  Future<void> _markAttendance() async {
+    if (_scannedMemberId == null) return;
+
+    try {
+      final now = DateTime.now();
+      final timeFormat = DateFormat('hh:mm a').format(now);
+      
+      // Log attendance
+      await _firestoreService.logAttendance(_scannedMemberId!, timeFormat);
+      
+      if (mounted) {
+        setState(() {
+          _attendanceMarked = true;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('✅ Attendance marked successfully!'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    }
   }
 
   @override
@@ -161,36 +195,50 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
   Widget _buildMemberInfo() {
     final name = _scannedMember?['name'] ?? 'Unknown';
+    final phone = _scannedMember?['phone'] ?? 'N/A';
+    final email = _scannedMember?['email'] ?? 'N/A';
     final membershipType = _scannedMember?['membershipType'] ?? 'basic';
-    final status = _scannedMember?['status'] ?? 'active';
+    final amount = _scannedMember?['amount'] ?? 0;
+    final expiryDate = _scannedMember?['expiryDate'] != null
+        ? DateTime.parse(_scannedMember!['expiryDate'])
+        : DateTime.now();
+    
+    // Check if membership is expired
+    final isExpired = expiryDate.isBefore(DateTime.now());
+    final status = isExpired ? 'Expired' : 'Active';
+    final statusColor = isExpired ? Colors.red : Colors.green;
 
-    return Padding(
-      padding: const EdgeInsets.all(24),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Success icon
           Icon(
             Icons.check_circle,
             size: 80,
             color: Colors.green,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Text(
             'Member Found!',
+            textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: Colors.green,
                 ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+
+          // Member Card
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
                   CircleAvatar(
                     radius: 40,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    backgroundColor: statusColor,
                     child: const Icon(Icons.person, size: 50, color: Colors.white),
                   ),
                   const SizedBox(height: 16),
@@ -206,17 +254,18 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                     membershipType.toUpperCase(),
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
-                      color: status == 'active' ? Colors.green : Colors.orange,
+                      color: statusColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      status == 'active' ? 'Active' : 'Inactive',
+                      status,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -227,36 +276,150 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => MemberDetailsScreen(
-                          memberId: _scannedMemberId,
-                          memberData: _scannedMember,
+          const SizedBox(height: 16),
+
+          // Details Card
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Member Details',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
-                      ),
-                    );
-                  },
-                  child: const Text('View Details'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _resetScanner,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Theme.of(context).colorScheme.primary),
                   ),
-                  child: const Text('Scan Again'),
-                ),
+                  const SizedBox(height: 12),
+                  _DetailRow('Phone', phone),
+                  _DetailRow('Email', email),
+                  _DetailRow('Fee', '₹${amount.toStringAsFixed(2)}'),
+                  _DetailRow(
+                    'Valid Till',
+                    DateFormat('MMM dd, yyyy').format(expiryDate),
+                    valueColor: statusColor,
+                  ),
+                ],
               ),
-            ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Today's Attendance
+          Card(
+            color: _attendanceMarked
+                ? Colors.green.withValues(alpha: 0.1)
+                : Theme.of(context).cardColor,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        _attendanceMarked ? Icons.check_circle : Icons.access_time,
+                        color: _attendanceMarked ? Colors.green : Colors.orange,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Today\'s Attendance',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (_attendanceMarked)
+                    Text(
+                      '✅ Attendance marked at ${DateFormat('hh:mm a').format(DateTime.now())}',
+                      style: const TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    )
+                  else
+                    Text(
+                      'Click "Mark Attendance" to check in',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
+                        fontSize: 14,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // Action Buttons
+          if (!_attendanceMarked)
+            ElevatedButton.icon(
+              onPressed: _markAttendance,
+              icon: const Icon(Icons.check),
+              label: const Text('Mark Attendance'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.all(16),
+                backgroundColor: Colors.green,
+              ),
+            ),
+          if (!_attendanceMarked) const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => MemberDetailsScreen(
+                    memberId: _scannedMemberId,
+                    memberData: _scannedMember,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.info),
+            label: const Text('View Full Details'),
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.all(16),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _resetScanner,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Scan Another'),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: Theme.of(context).colorScheme.primary),
+              padding: const EdgeInsets.all(16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _DetailRow(String label, String value, {Color? valueColor}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.7),
+              fontSize: 12,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: valueColor,
+            ),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../services/firestore_service.dart';
+import 'member_success_screen.dart';
 
 class AddMemberScreen extends StatefulWidget {
   const AddMemberScreen({super.key});
@@ -227,25 +228,18 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       String memberId = await _firestoreService.addMember(memberData);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Member added successfully! ID: $memberId'),
-            backgroundColor: Colors.green,
+        // Navigate to success screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MemberSuccessScreen(
+              memberData: {
+                ...memberData,
+                'id': memberId,
+              },
+            ),
           ),
         );
-        
-        // Clear form
-        _nameController.clear();
-        _emailController.clear();
-        _phoneController.clear();
-        _addressController.clear();
-        _amountController.clear();
-        _joinDate = null;
-        _expiryDate = null;
-        _selectedMembershipType = 'basic';
-        _emailValid = false;
-        _phoneValid = false;
-        setState(() {});
       }
     } catch (e) {
       setState(() {

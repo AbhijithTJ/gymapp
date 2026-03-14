@@ -35,6 +35,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   String? _phoneError;
   bool _phoneValid = false;
 
+  // Payment method
+  String _selectedPaymentMethod = 'cash';
+  final _transactionIdController = TextEditingController();
+
   final List<String> membershipTypes = ['basic', 'premium', 'vip'];
 
   @override
@@ -52,6 +56,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     _phoneController.dispose();
     _addressController.dispose();
     _amountController.dispose();
+    _transactionIdController.dispose();
     super.dispose();
   }
 
@@ -231,7 +236,10 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
       Map<String, dynamic> paymentData = {
         'memberId': memberId,
         'amount': double.parse(_amountController.text.trim()),
-        'paymentMethod': 'cash', // Default to cash for new members
+        'paymentMethod': _selectedPaymentMethod,
+        'transactionId': _selectedPaymentMethod == 'google_pay'
+            ? _transactionIdController.text.trim()
+            : null,
         'paymentDate': DateTime.now().toIso8601String(),
         'type': 'initial',
         'expiryDate': _expiryDate!.toIso8601String(),
@@ -441,6 +449,54 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                 },
               ),
               const SizedBox(height: 24),
+              // Payment Method Section
+              Text(
+                'Payment Method',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(
+                    value: 'cash',
+                    label: Text('Cash'),
+                    icon: Icon(Icons.money),
+                  ),
+                  ButtonSegment(
+                    value: 'google_pay',
+                    label: Text('Google Pay'),
+                    icon: Icon(Icons.payment),
+                  ),
+                ],
+                selected: {_selectedPaymentMethod},
+                onSelectionChanged: _isLoading
+                    ? null
+                    : (Set<String> newSelection) {
+                        setState(() {
+                          _selectedPaymentMethod = newSelection.first;
+                        });
+                      },
+              ),
+              const SizedBox(height: 16),
+              // Transaction ID (for Google Pay)
+              if (_selectedPaymentMethod == 'google_pay')
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _transactionIdController,
+                      enabled: !_isLoading,
+                      decoration: const InputDecoration(
+                        labelText: 'Transaction ID (Optional)',
+                        prefixIcon: Icon(Icons.receipt),
+                        hintText: 'Enter Google Pay transaction ID',
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               // Dates Section
               Text(
                 'Membership Dates',

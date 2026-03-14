@@ -293,7 +293,7 @@ class _PaymentCard extends StatelessWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
-                      'TXN: ${transactionId.substring(0, 8)}...',
+                      'TXN: ${transactionId.length > 8 ? transactionId.substring(0, 8) + '...' : transactionId}',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.withValues(alpha: 0.7),

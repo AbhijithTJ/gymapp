@@ -8,6 +8,7 @@ import 'attendance_list_screen.dart';
 import 'fees_due_screen.dart';
 import 'login_screen.dart';
 import 'cash_ledger_screen.dart';
+import 'member_details_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -338,6 +339,17 @@ class _MemberCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       color: isExpired ? Colors.red.withValues(alpha: 0.1) : null,
       child: ListTile(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MemberDetailsScreen(
+                memberId: member['id'],
+                memberData: member,
+              ),
+            ),
+          );
+        },
         leading: CircleAvatar(
           backgroundColor: isExpired ? Colors.red : Theme.of(context).colorScheme.primary,
           child: Text(

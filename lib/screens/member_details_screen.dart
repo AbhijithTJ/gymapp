@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
 import 'member_qr_screen.dart';
 import 'edit_member_screen.dart';
+import 'renew_membership_screen.dart';
 
 class MemberDetailsScreen extends StatefulWidget {
   final String? memberId;
@@ -84,6 +85,29 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
       appBar: AppBar(
         title: const Text('Member Details'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              // Get current member data from stream
+              _firestoreService.getMemberStream(_memberId).first.then((member) {
+                if (member != null && mounted) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => RenewMembershipScreen(
+                        memberId: _memberId,
+                        memberData: member,
+                      ),
+                    ),
+                  ).then((renewed) {
+                    if (renewed == true) {
+                      setState(() {});
+                    }
+                  });
+                }
+              });
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {

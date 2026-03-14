@@ -360,4 +360,50 @@ class FirestoreService {
       throw 'Error getting expired members count: $e';
     }
   }
+
+  // ===== PAYMENT OPERATIONS =====
+
+  // Add payment record
+  Future<String> addPayment(Map<String, dynamic> paymentData) async {
+    try {
+      DocumentReference docRef = await _firestore
+          .collection('payments')
+          .add({
+            ...paymentData,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+      return docRef.id;
+    } catch (e) {
+      throw 'Error adding payment: $e';
+    }
+  }
+
+  // Get payment history for a member
+  Future<List<Map<String, dynamic>>> getPaymentHistory(String memberId) async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection('payments')
+          .where('memberId', isEqualTo: memberId)
+          .orderBy('paymentDate', descending: true)
+          .get();
+
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+          .toList();
+    } catch (e) {
+      throw 'Error fetching payment history: $e';
+    }
+  }
+
+  // Get payment history stream
+  Stream<List<Map<String, dynamic>>> getPaymentHistoryStream(String memberId) {
+    return _firestore
+        .collection('payments')
+        .where('memberId', isEqualTo: memberId)
+        .orderBy('paymentDate', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+            .toList());
+  }
 }

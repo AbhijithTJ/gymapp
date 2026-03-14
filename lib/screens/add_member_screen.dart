@@ -47,6 +47,9 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
     // Add listeners for real-time validation
     _emailController.addListener(_validateEmailRealtime);
     _phoneController.addListener(_validatePhoneRealtime);
+    // Set default dates
+    _joinDate = DateTime.now();
+    _expiryDate = DateTime.now().add(const Duration(days: 30));
   }
 
   @override
@@ -556,7 +559,7 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Expiry Date',
+                              'Expiry Date (Default: 1 Month)',
                               style: TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                             Text(

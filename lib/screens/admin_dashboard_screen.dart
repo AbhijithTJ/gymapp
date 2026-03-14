@@ -7,6 +7,7 @@ import 'qr_scanner_screen.dart';
 import 'attendance_list_screen.dart';
 import 'fees_due_screen.dart';
 import 'login_screen.dart';
+import 'cash_ledger_screen.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -57,6 +58,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.receipt_long),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CashLedgerScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.receipt),
             onPressed: () {

@@ -384,12 +384,20 @@ class FirestoreService {
       QuerySnapshot snapshot = await _firestore
           .collection('payments')
           .where('memberId', isEqualTo: memberId)
-          .orderBy('paymentDate', descending: true)
           .get();
 
-      return snapshot.docs
+      final docs = snapshot.docs
           .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
           .toList();
+
+      // Sort by paymentDate in memory
+      docs.sort((a, b) {
+        final dateA = DateTime.parse(a['paymentDate'] ?? DateTime.now().toIso8601String());
+        final dateB = DateTime.parse(b['paymentDate'] ?? DateTime.now().toIso8601String());
+        return dateB.compareTo(dateA);
+      });
+
+      return docs;
     } catch (e) {
       throw 'Error fetching payment history: $e';
     }
@@ -400,10 +408,20 @@ class FirestoreService {
     return _firestore
         .collection('payments')
         .where('memberId', isEqualTo: memberId)
-        .orderBy('paymentDate', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
-            .toList());
+        .map((snapshot) {
+          final docs = snapshot.docs
+              .map((doc) => {'id': doc.id, ...doc.data() as Map<String, dynamic>})
+              .toList();
+
+          // Sort by paymentDate in memory
+          docs.sort((a, b) {
+            final dateA = DateTime.parse(a['paymentDate'] ?? DateTime.now().toIso8601String());
+            final dateB = DateTime.parse(b['paymentDate'] ?? DateTime.now().toIso8601String());
+            return dateB.compareTo(dateA);
+          });
+
+          return docs;
+        });
   }
 }

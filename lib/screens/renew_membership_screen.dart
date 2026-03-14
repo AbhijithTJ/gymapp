@@ -148,6 +148,7 @@ class _RenewMembershipScreenState extends State<RenewMembershipScreen> {
             : null,
         'paymentDate': DateTime.now().toIso8601String(),
         'type': 'renewal',
+        'expiryDate': _selectedExpiryDate.toIso8601String(),
       };
 
       await _firestoreService.addPayment(paymentData);

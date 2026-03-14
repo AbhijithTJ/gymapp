@@ -227,6 +227,17 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
 
       String memberId = await _firestoreService.addMember(memberData);
 
+      // Record initial payment
+      Map<String, dynamic> paymentData = {
+        'memberId': memberId,
+        'amount': double.parse(_amountController.text.trim()),
+        'paymentMethod': 'cash', // Default to cash for new members
+        'paymentDate': DateTime.now().toIso8601String(),
+        'type': 'initial',
+        'expiryDate': _expiryDate!.toIso8601String(),
+      };
+      await _firestoreService.addPayment(paymentData);
+
       if (mounted) {
         // Navigate to success screen
         Navigator.pushReplacement(

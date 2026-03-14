@@ -309,4 +309,55 @@ class FirestoreService {
       return 'Unknown';
     }
   }
+
+  // Get total members count
+  Future<int> getTotalMembersCount() async {
+    try {
+      AggregateQuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .count()
+          .get();
+      return snapshot.count ?? 0;
+    } catch (e) {
+      throw 'Error getting members count: $e';
+    }
+  }
+
+  // Get active members count (not expired)
+  Future<int> getActiveMembersCount() async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .get();
+      
+      final activeCount = snapshot.docs.where((doc) {
+        final expiryDate = doc['expiryDate'];
+        if (expiryDate == null) return false;
+        return DateTime.parse(expiryDate).isAfter(DateTime.now());
+      }).length;
+      
+      return activeCount;
+    } catch (e) {
+      throw 'Error getting active members count: $e';
+    }
+  }
+
+  // Get expired members count
+  Future<int> getExpiredMembersCount() async {
+    try {
+      QuerySnapshot snapshot = await _firestore
+          .collection(membersCollection)
+          .get();
+      
+      final expiredCount = snapshot.docs.where((doc) {
+        final expiryDate = doc['expiryDate'];
+        if (expiryDate == null) return false;
+        return DateTime.parse(expiryDate).isBefore(DateTime.now());
+      }).length;
+      
+      return expiredCount;
+    } catch (e) {
+      throw 'Error getting expired members count: $e';
+    }
+  }
 }

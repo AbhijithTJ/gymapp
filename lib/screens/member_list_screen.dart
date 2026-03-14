@@ -18,7 +18,13 @@ class _MemberListScreenState extends State<MemberListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Members'),
+        title: StreamBuilder<List<Map<String, dynamic>>>(
+          stream: _firestoreService.getMembersStream(),
+          builder: (context, snapshot) {
+            final count = snapshot.data?.length ?? 0;
+            return Text('Members ($count)');
+          },
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.add),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
 import 'member_qr_screen.dart';
+import 'edit_member_screen.dart';
 
 class MemberDetailsScreen extends StatefulWidget {
   final String? memberId;
@@ -27,6 +28,54 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
     _memberId = widget.memberId ?? '';
   }
 
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Member'),
+          content: const Text(
+            'Are you sure you want to delete this member? This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _deleteMember();
+              },
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteMember() async {
+    try {
+      await _firestoreService.deleteMember(_memberId);
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Member deleted successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error deleting member: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM dd, yyyy');
@@ -37,7 +86,25 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => EditMemberScreen(
+                    memberId: _memberId,
+                    memberData: widget.memberData ?? {},
+                  ),
+                ),
+              ).then((updated) {
+                if (updated == true) {
+                  setState(() {});
+                }
+              });
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.red),
+            onPressed: () => _showDeleteConfirmation(context),
           ),
         ],
       ),

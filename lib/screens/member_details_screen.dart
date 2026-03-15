@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
+import '../services/call_service.dart';
 import '../utils/role_utils.dart';
 import 'member_qr_screen.dart';
 import 'edit_member_screen.dart';
@@ -22,6 +23,7 @@ class MemberDetailsScreen extends StatefulWidget {
 
 class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
   final _firestoreService = FirestoreService();
+  final _callService = CallService();
   late final String _memberId;
   bool _isAdmin = false;
 
@@ -82,6 +84,27 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Error deleting member: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _makeCall(String phoneNumber, String memberName) async {
+    try {
+      if (!_callService.isValidPhoneNumber(phoneNumber)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Invalid phone number')),
+          );
+        }
+        return;
+      }
+
+      await _callService.makeCall(phoneNumber);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
         );
       }
     }
@@ -232,10 +255,54 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      _InfoCard(
-                        icon: Icons.phone,
-                        title: 'Phone Number',
-                        value: phone,
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.phone,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 28,
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Phone Number',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white.withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      phone,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.call, color: Colors.green),
+                                onPressed: () {
+                                  if (phone.isNotEmpty) {
+                                    _makeCall(phone, name);
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('No phone number available')),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 12),
                       _InfoCard(

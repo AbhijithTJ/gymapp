@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
+import '../utils/role_utils.dart';
 import 'member_qr_screen.dart';
 import 'edit_member_screen.dart';
 import 'renew_membership_screen.dart';
@@ -22,11 +23,20 @@ class MemberDetailsScreen extends StatefulWidget {
 class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
   final _firestoreService = FirestoreService();
   late final String _memberId;
+  bool _isAdmin = false;
 
   @override
   void initState() {
     super.initState();
     _memberId = widget.memberId ?? '';
+    _checkUserRole();
+  }
+
+  Future<void> _checkUserRole() async {
+    final isAdmin = await RoleUtils.isAdmin();
+    setState(() {
+      _isAdmin = isAdmin;
+    });
   }
 
   void _showDeleteConfirmation(BuildContext context) {
@@ -108,28 +118,30 @@ class _MemberDetailsScreenState extends State<MemberDetailsScreen> {
               });
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.edit),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EditMemberScreen(
-                    memberId: _memberId,
-                    memberData: widget.memberData ?? {},
+          if (_isAdmin)
+            IconButton(
+              icon: const Icon(Icons.edit),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EditMemberScreen(
+                      memberId: _memberId,
+                      memberData: widget.memberData ?? {},
+                    ),
                   ),
-                ),
-              ).then((updated) {
-                if (updated == true) {
-                  setState(() {});
-                }
-              });
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete, color: Colors.red),
-            onPressed: () => _showDeleteConfirmation(context),
-          ),
+                ).then((updated) {
+                  if (updated == true) {
+                    setState(() {});
+                  }
+                });
+              },
+            ),
+          if (_isAdmin)
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.red),
+              onPressed: () => _showDeleteConfirmation(context),
+            ),
         ],
       ),
       body: StreamBuilder<Map<String, dynamic>?>(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/firestore_service.dart';
+import '../utils/role_utils.dart';
 import 'member_details_screen.dart';
 import 'add_member_screen.dart';
 
@@ -13,6 +14,20 @@ class MemberListScreen extends StatefulWidget {
 class _MemberListScreenState extends State<MemberListScreen> {
   final _firestoreService = FirestoreService();
   String _searchQuery = '';
+  bool _isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkUserRole();
+  }
+
+  Future<void> _checkUserRole() async {
+    final isAdmin = await RoleUtils.isAdmin();
+    setState(() {
+      _isAdmin = isAdmin;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,15 +41,16 @@ class _MemberListScreenState extends State<MemberListScreen> {
           },
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const AddMemberScreen()),
-              );
-            },
-          ),
+          if (_isAdmin)
+            IconButton(
+              icon: const Icon(Icons.add),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const AddMemberScreen()),
+                );
+              },
+            ),
         ],
       ),
       body: Column(

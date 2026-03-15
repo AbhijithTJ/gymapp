@@ -15,12 +15,14 @@ class AuthService {
         password: password,
       );
       
-      // Save session
+      // Save session with role
       if (userCredential.user != null) {
+        final role = await _getUserRole(userCredential.user!.uid);
         await _sessionService.saveUserSession(
           uid: userCredential.user!.uid,
           email: userCredential.user!.email ?? '',
           displayName: userCredential.user!.displayName ?? email,
+          role: role,
         );
       }
       
@@ -72,6 +74,20 @@ class AuthService {
   // Get current user
   User? getCurrentUser() {
     return _firebaseAuth.currentUser;
+  }
+
+  // Get user role from Firestore
+  Future<String> _getUserRole(String uid) async {
+    try {
+      DocumentSnapshot doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists) {
+        return doc['role'] ?? 'staff';
+      }
+      return 'staff';
+    } catch (e) {
+      print('Error getting user role: $e');
+      return 'staff';
+    }
   }
 
   // Check if user is logged in

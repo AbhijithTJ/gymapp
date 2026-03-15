@@ -5,18 +5,21 @@ class SessionService {
   static const String _userEmailKey = 'user_email';
   static const String _userNameKey = 'user_name';
   static const String _isLoggedInKey = 'is_logged_in';
+  static const String _userRoleKey = 'user_role';
 
   // Save user session
   Future<void> saveUserSession({
     required String uid,
     required String email,
     required String displayName,
+    String role = 'staff',
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userIdKey, uid);
       await prefs.setString(_userEmailKey, email);
       await prefs.setString(_userNameKey, displayName);
+      await prefs.setString(_userRoleKey, role);
       await prefs.setBool(_isLoggedInKey, true);
     } catch (e) {
       print('Error saving session: $e');
@@ -56,6 +59,23 @@ class SessionService {
     }
   }
 
+  // Get user role
+  Future<String> getUserRole() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_userRoleKey) ?? 'staff';
+    } catch (e) {
+      print('Error getting user role: $e');
+      return 'staff';
+    }
+  }
+
+  // Check if user is admin
+  Future<bool> isAdmin() async {
+    final role = await getUserRole();
+    return role == 'admin';
+  }
+
   // Check if user is logged in
   Future<bool> isUserLoggedIn() async {
     try {
@@ -74,6 +94,7 @@ class SessionService {
       await prefs.remove(_userIdKey);
       await prefs.remove(_userEmailKey);
       await prefs.remove(_userNameKey);
+      await prefs.remove(_userRoleKey);
       await prefs.setBool(_isLoggedInKey, false);
     } catch (e) {
       print('Error clearing session: $e');
@@ -88,6 +109,7 @@ class SessionService {
         'uid': prefs.getString(_userIdKey),
         'email': prefs.getString(_userEmailKey),
         'displayName': prefs.getString(_userNameKey),
+        'role': prefs.getString(_userRoleKey),
       };
     } catch (e) {
       print('Error getting user data: $e');

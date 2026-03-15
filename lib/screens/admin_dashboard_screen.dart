@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/firestore_service.dart';
 import '../services/auth_service.dart';
+import '../utils/role_utils.dart';
 import 'member_list_screen.dart';
 import 'add_member_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -20,6 +21,20 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final _firestoreService = FirestoreService();
   final _authService = AuthService();
+  bool _isAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkUserRole();
+  }
+
+  Future<void> _checkUserRole() async {
+    final isAdmin = await RoleUtils.isAdmin();
+    setState(() {
+      _isAdmin = isAdmin;
+    });
+  }
 
   void _showLogoutDialog(BuildContext context) {
     showDialog(
@@ -59,24 +74,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.receipt_long),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CashLedgerScreen()),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.receipt),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const FeesDueScreen()),
-              );
-            },
-          ),
+          if (_isAdmin)
+            IconButton(
+              icon: const Icon(Icons.receipt_long),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const CashLedgerScreen()),
+                );
+              },
+            ),
+          if (_isAdmin)
+            IconButton(
+              icon: const Icon(Icons.receipt),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const FeesDueScreen()),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.event_note),
             onPressed: () {

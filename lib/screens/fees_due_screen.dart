@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/firestore_service.dart';
+import '../services/call_service.dart';
 import 'renew_membership_screen.dart';
 
 class FeesDueScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class FeesDueScreen extends StatefulWidget {
 
 class _FeesDueScreenState extends State<FeesDueScreen> {
   final _firestoreService = FirestoreService();
+  final _callService = CallService();
 
   List<Map<String, dynamic>> _categorizeMembers(List<Map<String, dynamic>> members) {
     final now = DateTime.now();
@@ -60,6 +62,27 @@ class _FeesDueScreenState extends State<FeesDueScreen> {
       return 'Expires Tomorrow';
     } else {
       return 'Expires in $daysUntilExpiry days';
+    }
+  }
+
+  Future<void> _makeCall(String phoneNumber, String memberName) async {
+    try {
+      if (!_callService.isValidPhoneNumber(phoneNumber)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Invalid phone number')),
+          );
+        }
+        return;
+      }
+
+      await _callService.makeCall(phoneNumber);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
     }
   }
 
@@ -316,6 +339,13 @@ class _FeesDueScreenState extends State<FeesDueScreen> {
                                             ),
                                           ),
                                         ),
+                                        // Call button
+                                        if (phone.isNotEmpty && phone != 'N/A')
+                                          IconButton(
+                                            icon: const Icon(Icons.call, color: Colors.green),
+                                            onPressed: () => _makeCall(phone, name),
+                                            tooltip: 'Call $name',
+                                          ),
                                       ],
                                     ),
                                     const SizedBox(height: 12),
